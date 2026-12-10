@@ -1,0 +1,28 @@
+소비습관 분석 - Render 무료 배포 준비본
+
+[포함 파일]
+- index.html: 기존 홈페이지 디자인과 소비 분석 기능
+- app.py: Gemini API 서버 (Render PORT/외부 접속 대응, 간단한 요청 제한 포함)
+- requirements.txt, render.yaml: Render 배포 설정
+- .gitignore: 실제 .env API 키 파일 Git 업로드 제외
+- .env.example: 로컬 실행용 예시
+- 테스트 CSV
+
+[GitHub + Render 배포]
+1. GitHub에서 새 저장소(repository)를 만듭니다.
+2. 이 폴더 안의 파일을 저장소 최상위(root)에 업로드합니다.
+3. Render 가입 후 GitHub 계정을 연결합니다.
+4. Render에서 New > Blueprint를 선택하고 해당 저장소를 선택합니다.
+5. render.yaml을 확인하고 배포를 시작합니다.
+6. Render 서비스의 Environment에서 GEMINI_API_KEY에 실제 Gemini API 키를 입력하고 저장합니다.
+7. 배포 완료 후 Render가 제공하는 https://서비스이름.onrender.com 주소로 접속합니다.
+
+[중요]
+- 실제 API 키가 들어 있는 .env 파일은 포함하지 않았습니다.
+- .env 파일을 GitHub에 올리지 마세요.
+- 무료 Render 서비스는 15분간 요청이 없으면 잠들 수 있으며, 다음 방문 때 첫 로딩이 느릴 수 있습니다.
+- Gemini API 요청에는 원본 CSV가 아닌 집계 통계만 전달합니다.
+- 공개 사이트 방문자도 AI 기능을 사용할 수 있으므로 사용량/한도를 확인하세요.
+
+[로컬 실행]
+.env.example 복사 -> 이름을 .env로 변경 -> GEMINI_API_KEY 입력 -> 명령 프롬프트에서 py app.py -> http://127.0.0.1:8000

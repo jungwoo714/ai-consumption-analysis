@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 소비습관 분석</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,"Noto Sans KR",sans-serif;background:#f7f8fc;color:#20232b}
+header{height:70px;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;padding:0 8%;position:sticky;top:0;z-index:10}
+.logo{font-size:23px;font-weight:800}.logo span{color:#4f6df5}
+nav{display:flex;gap:28px}nav a{text-decoration:none;color:#555;font-size:15px}nav a:hover{color:#4f6df5}
+.hero{max-width:1150px;margin:auto;text-align:center;padding:85px 25px 60px}
+.badge{display:inline-block;background:#eef1ff;color:#4f6df5;padding:8px 16px;border-radius:30px;font-size:13px;font-weight:700;margin-bottom:22px}
+.hero h1{font-size:46px;line-height:1.3;margin-bottom:18px}.hero h1 span{color:#4f6df5}
+.hero p{font-size:18px;color:#6d7280;line-height:1.7;margin-bottom:32px}
+.btn{display:inline-block;border:0;background:#4f6df5;color:#fff;padding:15px 28px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px;text-decoration:none}.btn:hover{background:#3d58d8}
+.upload-section,.dashboard{max-width:1050px;margin:20px auto 70px;padding:38px;background:#fff;border-radius:20px;box-shadow:0 10px 35px rgba(0,0,0,.06)}
+.upload-section{text-align:center}.upload-section h2,.dashboard h2{margin-bottom:10px}.sub{color:#777;margin-bottom:25px}
+.upload-box{display:block;border:2px dashed #ccd2e5;border-radius:15px;padding:42px 20px;cursor:pointer}.upload-box:hover{border-color:#4f6df5;background:#fafbff}.upload-box.dragover{border-color:#4f6df5;background:#eef1ff;box-shadow:0 0 0 4px rgba(79,109,245,.10)}
+.upload-icon{font-size:42px;margin-bottom:12px}.upload-box strong{display:block;margin-bottom:8px}.upload-box small{color:#999}
+#fileInput{display:none}#fileName{margin-top:16px;color:#4f6df5;font-weight:700}
+.analyze-btn{margin-top:22px;display:none}
+.dashboard{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin:25px 0}
+.stat{background:#f7f8fc;border-radius:14px;padding:22px}.stat .label{font-size:13px;color:#777;margin-bottom:9px}.stat .value{font-size:24px;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.card{border:1px solid #eee;border-radius:15px;padding:24px}.card h3{margin-bottom:18px}
+.bar-row{display:grid;grid-template-columns:70px 1fr 85px;gap:10px;align-items:center;margin:13px 0;font-size:13px}
+.bar-bg{height:13px;background:#edf0f5;border-radius:20px;overflow:hidden}.bar{height:100%;background:#4f6df5;border-radius:20px}
+.report{background:#eef1ff;border-radius:15px;padding:22px;line-height:1.8}.report strong{color:#334cc4}
+.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:11px;border-bottom:1px solid #eee;text-align:left}.table th{background:#f7f8fc}
+.empty{color:#888;text-align:center;padding:25px}
+footer{background:#20232b;color:#aaa;text-align:center;padding:30px;font-size:13px}
+@media(max-width:800px){.hero h1{font-size:35px}nav{display:none}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media(max-width:500px){.stats{grid-template-columns:1fr}.upload-section,.dashboard{margin-left:15px;margin-right:15px;padding:25px 18px}}
+
+/* 확장 분석 기능 */
+.feature-section{max-width:1050px;margin:0 auto 28px;padding:0 0}
+.feature-section .section-title{font-size:25px;margin-bottom:8px}
+.feature-section .section-sub{color:#777;margin-bottom:20px;line-height:1.6}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.feature-card{background:#fff;border:1px solid #e9ebf2;border-radius:16px;padding:24px;box-shadow:0 8px 25px rgba(0,0,0,.035);min-width:0}
+.feature-card h3{font-size:18px;margin-bottom:12px}
+.feature-card p.hint{font-size:13px;color:#7a7f8d;line-height:1.6;margin-bottom:15px}
+.inline-form{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.inline-form input{min-width:0;flex:1;padding:12px;border:1px solid #dfe3ed;border-radius:9px;font-size:15px}
+.inline-form button,.small-btn{border:0;background:#4f6df5;color:#fff;padding:12px 16px;border-radius:9px;font-weight:700;cursor:pointer}
+.inline-form button:hover,.small-btn:hover{background:#3d58d8}
+.metric-big{font-size:28px;font-weight:800;margin:8px 0}
+.muted{color:#7b8190;font-size:13px;line-height:1.6}
+.progress-track{height:13px;background:#edf0f5;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;width:0;background:#4f6df5;border-radius:20px;transition:width .25s}
+.status-note{padding:12px 14px;border-radius:10px;background:#f2f4ff;color:#4057c6;font-size:14px;line-height:1.6;margin-top:12px}
+.status-note.warn{background:#fff5e9;color:#a75a08}
+.status-note.good{background:#eaf8f0;color:#217448}
+.advice-list{display:grid;gap:10px}
+.advice-item{padding:13px 15px;background:#f7f8fc;border-radius:11px;line-height:1.65;font-size:14px}
+.advice-item strong{color:#334cc4}
+.compare-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #edf0f5;font-size:14px}
+.compare-row:last-child{border-bottom:0}
+.prediction-note{background:#f2f4ff;border-radius:12px;padding:15px;line-height:1.7;margin-top:12px}
+.field-label{font-size:13px;color:#626879;font-weight:700;display:block;margin:12px 0 6px}
+.feature-card input:focus{outline:2px solid #cbd4ff;border-color:#4f6df5}
+.feature-wide{grid-column:1/-1}
+@media(max-width:800px){.feature-grid{grid-template-columns:1fr}.feature-section{margin-left:15px;margin-right:15px}.feature-wide{grid-column:auto}}
+
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo"><span>AI</span> 소비습관</div>
+<nav><a href="#">홈</a><a href="#upload">소비 분석</a><a href="#result">분석 결과</a><a href="#management">소비 관리</a></nav>
+</header>
+
+<section class="hero">
+<div class="badge">AI · BIG DATA</div>
+<h1>내 소비습관을<br><span>데이터로 분석해보세요.</span></h1>
+<p>소비내역 CSV를 업로드하면 소비 규모와 카테고리별 패턴을<br>자동으로 분석하고 AI 소비 리포트를 제공합니다.</p>
+<a class="btn" href="#upload">소비 분석 시작하기</a>
+</section>
+
+<section class="upload-section" id="upload">
+<h2>소비내역 업로드</h2>
+<p class="sub">CSV 파일을 클릭해서 선택하거나, 파일을 이 영역으로 끌어다 놓으세요.</p>
+<label for="fileInput" class="upload-box">
+<div class="upload-icon">📊</div>
+<strong>CSV 파일을 여기에 끌어다 놓거나 클릭하세요</strong>
+<small>날짜, 카테고리, 금액, 결제수단 열을 지원합니다.</small>
+</label>
+<input type="file" id="fileInput" accept=".csv">
+<div id="fileName"></div>
+<button class="btn analyze-btn" id="analyzeBtn">🤖 소비 데이터 분석하기</button>
+</section>
+
+<section class="dashboard" id="result">
+<h2>📊 소비 분석 결과</h2>
+<p class="sub" id="dataInfo"></p>
+
+<div class="stats">
+<div class="stat"><div class="label">총 지출</div><div class="value" id="total">-</div></div>
+<div class="stat"><div class="label">평균 지출</div><div class="value" id="average">-</div></div>
+<div class="stat"><div class="label">최고 지출 카테고리</div><div class="value" id="topCategory">-</div></div>
+<div class="stat"><div class="label">거래 건수</div><div class="value" id="count">-</div></div>
+</div>
+
+<div class="grid">
+<div class="card"><h3>카테고리별 지출</h3><div id="categoryChart"></div></div>
+<div class="card"><h3>월별 지출</h3><div id="monthlyChart"></div></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h3>🤖 AI 소비 리포트</h3>
+<div class="report" id="report"></div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h3>💳 결제수단별 분석</h3>
+<div class="table-wrap"><table class="table"><thead><tr><th>결제수단</th><th>사용 횟수</th><th>지출 금액</th><th>비중</th></tr></thead><tbody id="paymentTable"></tbody></table></div>
+</div>
+</section>
+
+
+<section class="feature-section" id="management" style="display:none">
+  <h2 class="section-title">📈 소비 관리 및 맞춤 분석</h2>
+  <p class="section-sub">업로드한 CSV 데이터를 바탕으로 소비 변화, 예산, 저축 목표와 다음 달 예상 지출을 확인할 수 있습니다.</p>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>📅 전월 대비 소비 변화</h3>
+      <p class="hint">CSV에 포함된 월별 지출을 비교합니다.</p>
+      <div id="monthCompare"><p class="muted">데이터 분석 후 표시됩니다.</p></div>
+    </div>
+    <div class="feature-card">
+      <h3>💰 월별 예산 설정</h3>
+      <p class="hint">이번 달에 사용할 예산을 입력하면 지출액과 잔여 예산을 계산합니다.</p>
+      <label class="field-label" for="budgetInput">월 예산 (원)</label>
+      <div class="inline-form">
+        <input id="budgetInput" type="number" min="0" step="10000" placeholder="예: 800000">
+        <button id="saveBudgetBtn" type="button">예산 저장</button>
+      </div>
+      <div id="budgetResult" class="muted" style="margin-top:12px">예산을 입력하고 저장해 주세요.</div>
+    </div>
+    <div class="feature-card">
+      <h3>🐷 저축 목표 설정</h3>
+      <p class="hint">목표 금액과 현재 모은 금액을 입력해 달성률을 확인합니다.</p>
+      <label class="field-label" for="savingGoalInput">저축 목표 금액 (원)</label>
+      <div class="inline-form"><input id="savingGoalInput" type="number" min="1" step="10000" placeholder="예: 1000000"></div>
+      <label class="field-label" for="savingCurrentInput">현재 저축 금액 (원)</label>
+      <div class="inline-form">
+        <input id="savingCurrentInput" type="number" min="0" step="10000" placeholder="예: 300000">
+        <button id="saveSavingBtn" type="button">목표 저장</button>
+      </div>
+      <div id="savingResult" class="muted" style="margin-top:12px">목표와 현재 저축액을 입력해 주세요.</div>
+    </div>
+    <div class="feature-card">
+      <h3>🔮 다음 달 예상 지출</h3>
+      <p class="hint">최근 월별 지출 흐름을 바탕으로 단순 추정한 참고값입니다.</p>
+      <div class="muted">예상 지출액</div>
+      <div class="metric-big" id="predictedSpend">-</div>
+      <div id="predictionDetail" class="prediction-note muted">월별 데이터가 1개월 이상 있으면 예상치를 표시합니다.</div>
+    </div>
+    <div class="feature-card feature-wide">
+      <h3>🧠 소비 습관 진단 및 개선 방법</h3>
+      <p class="hint">지출 비중과 월별 흐름을 분석해 개선이 필요한 소비 영역을 제안합니다.</p>
+      <div id="habitDiagnosis" class="advice-list"><div class="advice-item">데이터 분석 후 진단 결과가 표시됩니다.</div></div>
+    </div>
+    <div class="feature-card feature-wide">
+      <h3>✨ AI 맞춤형 소비 조언</h3>
+      <p class="hint">Gemini AI가 소비 통계와 월별 흐름을 바탕으로 개인 맞춤형 절약 전략을 생성합니다. 원본 거래내역 대신 합계·평균·카테고리별 통계만 서버로 전송합니다.</p>
+      <button class="small-btn" id="runAiBtn" type="button" style="margin:4px 0 14px">✨ Gemini AI 맞춤 조언 생성하기</button>
+      <div id="aiStatus" class="status-note" style="display:none;margin:0 0 12px"></div>
+      <div id="personalAdvice" class="advice-list"><div class="advice-item">CSV 분석 후 버튼을 눌러 실제 AI 조언을 생성할 수 있습니다.</div></div>
+      <p class="muted" style="margin-top:12px">※ API 키는 서버의 .env 파일에 보관됩니다. Gemini 무료 등급의 사용량 제한 및 데이터 처리 정책이 적용됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<footer>AI 소비습관 분석 서비스 · Big Data Project</footer>
+
+<script>
+const fileInput=document.getElementById("fileInput");
+const fileName=document.getElementById("fileName");
+const analyzeBtn=document.getElementById("analyzeBtn");
+let selectedFile=null;
+let latestAnalysis=null;
+
+const uploadBox=document.querySelector(".upload-box");
+
+function handleSelectedFile(file){
+    if(!file)return;
+    if(!file.name.toLowerCase().endsWith(".csv")){
+        selectedFile=null;
+        fileName.textContent="❌ CSV 파일만 업로드할 수 있습니다.";
+        analyzeBtn.style.display="none";
+        return;
+    }
+    selectedFile=file;
+    fileName.textContent="✅ 선택된 파일: "+selectedFile.name;
+    analyzeBtn.style.display="inline-block";
+}
+
+fileInput.addEventListener("change",function(){
+    handleSelectedFile(this.files[0]);
+});
+
+// 드래그 앤 드롭 업로드
+["dragenter","dragover"].forEach(eventName=>{
+    uploadBox.addEventListener(eventName,event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        uploadBox.classList.add("dragover");
+    });
+});
+
+["dragleave","dragend"].forEach(eventName=>{
+    uploadBox.addEventListener(eventName,event=>{
+        event.preventDefault();
+        event.stopPropagation();
+        uploadBox.classList.remove("dragover");
+    });
+});
+
+uploadBox.addEventListener("drop",event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    uploadBox.classList.remove("dragover");
+    const files=event.dataTransfer.files;
+    if(files && files.length){
+        handleSelectedFile(files[0]);
+    }
+});
+
+analyzeBtn.addEventListener("click",()=>{
+    if(!selectedFile)return;
+    const reader=new FileReader();
+    reader.onload=e=>{
+        try{
+            const rows=parseCSV(e.target.result);
+            analyze(rows);
+        }catch(err){
+            alert("CSV 분석 중 오류가 발생했습니다. 날짜/카테고리/금액 열을 확인해주세요.");
+            console.error(err);
+        }
+    };
+    reader.readAsText(selectedFile,"UTF-8");
+});
+
+function parseCSV(text){
+    text=text.replace(/^\uFEFF/,"").trim();
+    const lines=text.split(/\r?\n/).filter(x=>x.trim());
+    if(lines.length<2)throw new Error("데이터 없음");
+    const headers=splitCSVLine(lines[0]).map(x=>x.trim());
+    const findHeader=(names)=>{
+        const idx=headers.findIndex(h=>names.some(n=>h.replace(/\s/g,"").toLowerCase()===n));
+        return idx;
+    };
+    const dateIdx=findHeader(["날짜","date"]);
+    const catIdx=findHeader(["카테고리","category"]);
+    const amountIdx=findHeader(["금액","amount"]);
+    const payIdx=findHeader(["결제수단","payment","결제수단"]);
+    if(dateIdx<0||catIdx<0||amountIdx<0)throw new Error("필수 열 없음");
+    return lines.slice(1).map(line=>{
+        const c=splitCSVLine(line);
+        return {
+            date:c[dateIdx]?.trim()||"",
+            category:c[catIdx]?.trim()||"기타",
+            amount:Number(String(c[amountIdx]||"").replace(/[^0-9.-]/g,"")),
+            payment:payIdx>=0?(c[payIdx]?.trim()||"기타"):"기타"
+        };
+    }).filter(r=>r.date&&r.category&&Number.isFinite(r.amount)&&r.amount>=0);
+}
+
+function splitCSVLine(line){
+    const out=[];let cur="",quote=false;
+    for(let i=0;i<line.length;i++){
+        const ch=line[i];
+        if(ch==='"'){
+            if(quote&&line[i+1]==='"'){cur+='"';i++}else quote=!quote;
+        }else if(ch===","&&!quote){out.push(cur);cur=""}else cur+=ch;
+    }
+    out.push(cur);return out;
+}
+
+function money(n){return Math.round(n).toLocaleString("ko-KR")+"원"}
+
+function analyze(rows){
+    if(!rows.length)throw new Error("유효한 데이터 없음");
+    const total=rows.reduce((s,r)=>s+r.amount,0);
+    const avg=total/rows.length;
+    const cats={}, months={}, pays={}, payCounts={};
+    rows.forEach(r=>{
+        cats[r.category]=(cats[r.category]||0)+r.amount;
+        const month=r.date.slice(0,7);
+        months[month]=(months[month]||0)+r.amount;
+        pays[r.payment]=(pays[r.payment]||0)+r.amount;
+        payCounts[r.payment]=(payCounts[r.payment]||0)+1;
+    });
+    const sortedCats=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+    const sortedMonths=Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0]));
+    const top=sortedCats[0];
+    document.getElementById("total").textContent=money(total);
+    document.getElementById("average").textContent=money(avg);
+    document.getElementById("topCategory").textContent=top[0];
+    document.getElementById("count").textContent=rows.length.toLocaleString()+"건";
+    document.getElementById("dataInfo").textContent=`${rows.length.toLocaleString()}건의 소비 데이터를 분석했습니다. (${rows[0].date} ~ ${rows[rows.length-1].date})`;
+    drawBars("categoryChart",sortedCats,total);
+    drawBars("monthlyChart",sortedMonths,total);
+    makeReport(rows,total,avg,sortedCats,sortedMonths);
+    makePaymentTable(pays,payCounts,total);
+    latestAnalysis={rows,total,avg,sortedCats,sortedMonths};
+    renderExtendedFeatures(latestAnalysis);
+    const dash=document.getElementById("result");
+    dash.style.display="block";
+    dash.scrollIntoView({behavior:"smooth"});
+}
+
+function drawBars(id,items,total){
+    const el=document.getElementById(id);
+    el.innerHTML="";
+    const max=items.length?items[0][1]:1;
+    items.forEach(([name,value])=>{
+        const pct=(value/total*100);
+        const width=(value/max*100);
+        el.innerHTML+=`<div class="bar-row"><span>${name}</span><div class="bar-bg"><div class="bar" style="width:${width}%"></div></div><span>${money(value)}<br><small>${pct.toFixed(1)}%</small></span></div>`;
+    });
+}
+
+function makeReport(rows,total,avg,cats,months){
+    const top=cats[0];
+    const topPct=top[1]/total*100;
+    let trend="";
+    if(months.length>=2){
+        const prev=months[months.length-2][1], last=months[months.length-1][1];
+        const change=(last-prev)/prev*100;
+        trend=change>=0
+          ? `최근 월 지출은 전월보다 <strong>${change.toFixed(1)}%</strong> 증가했습니다.`
+          : `최근 월 지출은 전월보다 <strong>${Math.abs(change).toFixed(1)}%</strong> 감소했습니다.`;
+    }
+    let type;
+    if(topPct>=40) type="특정 항목 집중형";
+    else if(cats.length>=5 && cats[0][1]/total<0.28) type="균형 소비형";
+    else if(top[0]==="쇼핑") type="쇼핑 중심형";
+    else if(top[0]==="식비"||top[0]==="카페") type="외식·식비 중심형";
+    else type="일상 소비형";
+    document.getElementById("report").innerHTML=
+      `분석된 소비 데이터에서 <strong>${top[0]}</strong> 지출이 가장 높으며 전체 소비의 <strong>${topPct.toFixed(1)}%</strong>를 차지합니다.<br>
+       현재 소비 유형은 <strong>${type}</strong>으로 분류됩니다.<br>
+       거래 1건당 평균 지출은 <strong>${money(avg)}</strong>입니다. ${trend}<br>
+       💡 <strong>AI 제안:</strong> 가장 지출이 큰 ${top[0]} 항목의 월별 변화를 확인하고, 불필요한 지출을 줄이면 전체 소비를 효과적으로 관리할 수 있습니다.`;
+}
+
+
+function renderExtendedFeatures(data){
+    const {rows,total,sortedCats,sortedMonths}=data;
+    const section=document.getElementById("management");
+    section.style.display="block";
+    renderMonthComparison(sortedMonths);
+    renderBudget(data);
+    renderSavings();
+    renderPrediction(sortedMonths);
+    renderHabitDiagnosis(data);
+    renderPersonalAdvice(data);
+}
+
+function renderMonthComparison(months){
+    const el=document.getElementById("monthCompare");
+    if(months.length<2){
+        el.innerHTML='<p class="muted">전월 대비 비교를 하려면 최소 2개월 이상의 소비 데이터가 필요합니다.</p>';
+        return;
+    }
+    const prev=months[months.length-2], current=months[months.length-1];
+    const diff=current[1]-prev[1], pct=prev[1]===0?0:diff/prev[1]*100;
+    const direction=diff>0?"증가":diff<0?"감소":"변화 없음";
+    const color=diff>0?"#b86a16":"#217448";
+    el.innerHTML=`<div class="compare-row"><span>${prev[0]} 지출</span><strong>${money(prev[1])}</strong></div>
+      <div class="compare-row"><span>${current[0]} 지출</span><strong>${money(current[1])}</strong></div>
+      <div class="metric-big" style="color:${color}">${diff>0?"+":""}${pct.toFixed(1)}%</div>
+      <p class="muted">전월보다 ${money(Math.abs(diff))} ${direction}했습니다.</p>`;
+}
+
+function getLatestMonthSpend(data){
+    return data.sortedMonths.length?data.sortedMonths[data.sortedMonths.length-1][1]:data.total;
+}
+function renderBudget(data){
+    const input=document.getElementById("budgetInput");
+    const saved=localStorage.getItem("consumptionMonthlyBudget");
+    if(saved && !input.value) input.value=saved;
+    updateBudgetDisplay(data);
+}
+function updateBudgetDisplay(data){
+    const budget=Number(document.getElementById("budgetInput").value);
+    const el=document.getElementById("budgetResult");
+    if(!budget || budget<=0){el.textContent="월 예산을 입력하고 저장해 주세요.";return;}
+    const spent=getLatestMonthSpend(data);
+    const remain=budget-spent;
+    const pct=spent/budget*100;
+    const width=Math.min(100,Math.max(0,pct));
+    const status=remain>=0?"예산 내에서 지출 중입니다.":"설정한 예산을 초과했습니다.";
+    el.innerHTML=`<div class="compare-row"><span>최근 월 지출</span><strong>${money(spent)}</strong></div>
+      <div class="compare-row"><span>남은 예산</span><strong>${money(remain)}</strong></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${width}%;background:${pct>100?'#e28a32':'#4f6df5'}"></div></div>
+      <strong>${pct.toFixed(1)}%</strong> 사용 · ${status}`;
+    el.className=pct>100?"status-note warn":"status-note good";
+}
+document.getElementById("saveBudgetBtn").addEventListener("click",()=>{
+    const value=Number(document.getElementById("budgetInput").value);
+    if(!value||value<=0){alert("0보다 큰 월 예산을 입력해 주세요.");return;}
+    localStorage.setItem("consumptionMonthlyBudget",String(value));
+    if(latestAnalysis)updateBudgetDisplay(latestAnalysis);
+    else document.getElementById("budgetResult").textContent="예산이 저장되었습니다. CSV 분석 후 사용률을 확인할 수 있습니다.";
+});
+document.getElementById("budgetInput").addEventListener("input",()=>{
+    if(latestAnalysis)updateBudgetDisplay(latestAnalysis);
+});
+
+function renderSavings(){
+    const goal=Number(localStorage.getItem("consumptionSavingGoal")||0);
+    const current=Number(localStorage.getItem("consumptionSavingCurrent")||0);
+    if(goal){document.getElementById("savingGoalInput").value=goal;document.getElementById("savingCurrentInput").value=current;updateSavingsDisplay(goal,current);}
+}
+function updateSavingsDisplay(goal,current){
+    const pct=current/goal*100, remain=Math.max(0,goal-current);
+    const el=document.getElementById("savingResult");
+    el.innerHTML=`<div class="compare-row"><span>현재 저축액</span><strong>${money(current)}</strong></div>
+      <div class="compare-row"><span>목표까지 남은 금액</span><strong>${money(remain)}</strong></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100,pct)}%"></div></div>
+      <strong>${pct.toFixed(1)}%</strong> 달성${current>=goal?' · 목표를 달성했습니다!':''}`;
+    el.className="status-note "+(current>=goal?"good":"");
+}
+document.getElementById("saveSavingBtn").addEventListener("click",()=>{
+    const goal=Number(document.getElementById("savingGoalInput").value);
+    const current=Number(document.getElementById("savingCurrentInput").value);
+    if(!goal||goal<=0||current<0||!Number.isFinite(current)){alert("저축 목표와 현재 저축 금액을 올바르게 입력해 주세요.");return;}
+    localStorage.setItem("consumptionSavingGoal",String(goal));
+    localStorage.setItem("consumptionSavingCurrent",String(current));
+    updateSavingsDisplay(goal,current);
+});
+
+function renderPrediction(months){
+    const valueEl=document.getElementById("predictedSpend");
+    const detail=document.getElementById("predictionDetail");
+    if(!months.length){valueEl.textContent="-";detail.textContent="월별 데이터가 없습니다.";return;}
+    if(months.length===1){
+        valueEl.textContent=money(months[0][1]);
+        detail.textContent="월별 데이터가 1개월뿐이어서 해당 월 지출을 참고값으로 표시했습니다. 정확한 추세 예측에는 여러 달의 데이터가 필요합니다.";
+        return;
+    }
+    const recent=months.slice(-3).map(x=>x[1]);
+    let estimate=recent.reduce((a,b)=>a+b,0)/recent.length;
+    if(recent.length>=2){
+        const first=recent[0],last=recent[recent.length-1];
+        estimate=Math.max(0,estimate+(last-first)/2);
+    }
+    valueEl.textContent=money(estimate);
+    detail.innerHTML=`최근 ${recent.length}개월의 평균과 변화 흐름을 반영한 단순 추정치입니다.<br>실제 지출은 소비 습관이나 계절 요인에 따라 달라질 수 있습니다.`;
+}
+
+function renderHabitDiagnosis(data){
+    const el=document.getElementById("habitDiagnosis");
+    const total=data.total, cats=data.sortedCats, months=data.sortedMonths;
+    const top=cats[0], share=top[1]/total*100;
+    const messages=[];
+    if(share>=40) messages.push(`<strong>${top[0]} 지출 집중:</strong> ${top[0]} 항목이 전체 지출의 ${share.toFixed(1)}%입니다. 해당 항목의 세부 내역을 확인하고 주간 한도를 정해 보세요.`);
+    else messages.push(`<strong>비교적 분산된 소비:</strong> 가장 큰 항목은 ${top[0]}이며 전체의 ${share.toFixed(1)}%입니다. 카테고리별 예산을 나누어 관리해 보세요.`);
+    if(months.length>=2){
+        const a=months[months.length-2][1],b=months[months.length-1][1];
+        const change=a===0?0:(b-a)/a*100;
+        if(change>10) messages.push(`<strong>최근 지출 증가:</strong> 전월보다 ${change.toFixed(1)}% 늘었습니다. 최근 달에 지출이 늘어난 카테고리부터 점검해 보세요.`);
+        else if(change< -10) messages.push(`<strong>지출 감소:</strong> 전월보다 ${Math.abs(change).toFixed(1)}% 줄었습니다. 효과가 있었던 절약 습관을 유지해 보세요.`);
+        else messages.push(`<strong>지출 흐름 안정:</strong> 전월과 비교해 큰 변화가 없습니다. 현재 소비 수준을 기준으로 예산을 설정해 보세요.`);
+    } else messages.push("<strong>비교 데이터 부족:</strong> 두 달 이상의 데이터가 있으면 월별 소비 변화를 더 정확하게 확인할 수 있습니다.");
+    if(cats.length>=3){
+        const small=cats.slice(0,3).map(x=>x[0]).join(", ");
+        messages.push(`<strong>관리 우선 항목:</strong> 지출 상위 항목은 ${small}입니다. 이 세 항목을 중심으로 한도를 정하면 관리하기 쉽습니다.`);
+    }
+    el.innerHTML=messages.map(x=>`<div class="advice-item">${x}</div>`).join("");
+}
+function renderPersonalAdvice(data){
+    const el=document.getElementById("personalAdvice");
+    const top=data.sortedCats[0], avg=data.avg;
+    const latest=data.sortedMonths[data.sortedMonths.length-1];
+    const items=[
+      `현재 가장 큰 지출은 <strong>${top[0]}</strong>이며, 총 지출의 <strong>${(top[1]/data.total*100).toFixed(1)}%</strong>를 차지합니다. 다음 달에는 이 항목의 예산 상한선을 먼저 정해 보세요.`,
+      `거래 1건당 평균 지출은 <strong>${money(avg)}</strong>입니다. 결제 전 필요한 지출인지 한 번 더 확인하고, 소액 반복 결제를 주기적으로 점검해 보세요.`
+    ];
+    if(latest) items.push(`<strong>${latest[0]} 지출 관리:</strong> 최근 월 지출은 ${money(latest[1])}입니다. 다음 달 예산은 이 금액을 기준으로 현실적으로 설정하는 것이 좋습니다.`);
+    el.innerHTML=items.map(x=>`<div class="advice-item">${x}</div>`).join("");
+}
+
+
+
+// Gemini API: CSV 원본 거래내역이 아닌 집계 통계만 서버로 전송합니다.
+const runAiBtn = document.getElementById("runAiBtn");
+const aiStatus = document.getElementById("aiStatus");
+
+function showAiStatus(message, type=""){
+    aiStatus.style.display = "block";
+    aiStatus.className = "status-note" + (type ? " " + type : "");
+    aiStatus.textContent = message;
+}
+
+runAiBtn.addEventListener("click", async () => {
+    if (!latestAnalysis) {
+        showAiStatus("먼저 CSV 파일을 업로드하고 소비 데이터 분석을 실행해 주세요.", "warn");
+        return;
+    }
+    const data = latestAnalysis;
+    const payload = {
+        summary: {
+            transactionCount: data.rows.length,
+            totalSpend: Math.round(data.total),
+            averageTransaction: Math.round(data.avg),
+            categories: data.sortedCats.slice(0, 10).map(([category, amount]) => ({
+                category, amount: Math.round(amount),
+                sharePercent: Number((amount / data.total * 100).toFixed(1))
+            })),
+            monthly: data.sortedMonths.map(([month, amount]) => ({
+                month, amount: Math.round(amount)
+            })),
+            currency: "KRW"
+        }
+    };
+
+    runAiBtn.disabled = true;
+    runAiBtn.textContent = "⏳ Gemini AI가 분석하고 있습니다...";
+    showAiStatus("소비 통계를 바탕으로 AI 조언을 생성하고 있습니다. 잠시 기다려 주세요.");
+    try {
+        const response = await fetch("/api/ai-advice", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "AI 요청에 실패했습니다.");
+        if (!result.advice) throw new Error("AI 응답이 비어 있습니다.");
+
+        const adviceBox = document.getElementById("personalAdvice");
+        adviceBox.replaceChildren();
+        const item = document.createElement("div");
+        item.className = "advice-item";
+        item.style.whiteSpace = "pre-wrap";
+        item.textContent = result.advice;
+        adviceBox.appendChild(item);
+        showAiStatus("Gemini AI 맞춤 소비 조언 생성이 완료되었습니다.", "good");
+    } catch (error) {
+        showAiStatus(error.message || "AI 연결 중 오류가 발생했습니다.", "warn");
+    } finally {
+        runAiBtn.disabled = false;
+        runAiBtn.textContent = "✨ Gemini AI 맞춤 조언 다시 생성하기";
+    }
+});
+
+function makePaymentTable(pays,payCounts,total){
+    const tbody=document.getElementById("paymentTable");tbody.innerHTML="";
+    Object.entries(pays).sort((a,b)=>b[1]-a[1]).forEach(([name,value])=>{
+        const count=payCounts[name]||0;
+        tbody.innerHTML+=`<tr><td>${name}</td><td>${count.toLocaleString()}회</td><td>${money(value)}</td><td>${(value/total*100).toFixed(1)}%</td></tr>`;
+    });
+}
+</script>
+</body>
+</html>
